@@ -1,50 +1,160 @@
-# Welcome to your Expo app 👋
+# Potentio
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+> Designed to unlock your full potential.
 
-## Get started
+Potentio is a discipline-focused habit tracking application built to help users track meaningful daily behaviors with accountability, consistency, and behavioral integrity.
 
-1. Install dependencies
+Unlike traditional habit trackers, Potentio is designed around strict anti-cheat principles, time-based validation, immutable history, and weighted scoring systems.
 
-   ```bash
-   npm install
-   ```
+---
 
-2. Start the app
+## Vision
 
-   ```bash
-   npx expo start
-   ```
+Potentio is not a productivity checklist.
 
-In the output, you'll find options to open the app in a
+It is a behavioral operating system designed to help users build discipline through truthful self-tracking and measurable consistency.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+Core principles:
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+* Truth over convenience
+* Discipline over dopamine
+* Structure over randomness
+* Accountability over streak farming
+* Progress through consistency
 
-## Get a fresh project
+---
 
-When you're ready, run:
+## Current Status
 
-```bash
-npm run reset-project
+🚧 Early MVP Development
+
+Planned:
+
+* Interactive habit completion
+* Daily locking system
+* SQLite persistence
+* Streak tracking
+* History view
+* Daily notes
+* CSV export
+* Notifications
+
+---
+
+## Tech Stack
+
+### Frontend
+
+* React Native
+* Expo
+* TypeScript
+* Expo Router
+
+### State Management
+
+* Zustand (planned)
+
+### Database
+
+* Expo SQLite
+* Drizzle ORM
+
+### Notifications
+
+* Expo Notifications
+
+### Future Enhancements
+
+* NativeWind
+* Charts & Analytics
+* Advanced Insights
+
+---
+
+## Habit System
+
+Potentio organizes habits into structured life domains:
+
+### Morning Routine
+
+* Wake up before 6:30
+* Gym + Bath
+* Morning Skincare
+* Morning Haircare
+* Breakfast
+
+### Work & Meals
+
+* Work
+* Lunch
+* Dinner
+
+### Evening Routine
+
+* Evening Skincare
+* Evening Haircare
+
+### Discipline & Health
+
+* Clean Day
+* 7–8 Hours Sleep
+* 4L Water
+* 5–6 Eggs
+
+### Learning & Growth
+
+* DSA
+* Productive Browsing
+* Deep Work
+
+---
+
+## Planned Rules
+
+* Only current day can be modified
+* Past days become immutable
+* Time-sensitive habits have validation windows
+* Daily score uses weighted completion
+* Individual habit streak tracking
+* Automatic day locking
+* Missed habits impact score and streaks
+
+---
+
+## Project Structure
+
+```text
+src/
+├── components/
+├── constants/
+├── features/
+└── types/
+
+app/
+├── index.tsx
+└── ...
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+---
 
-## Learn more
+## Development Philosophy
 
-To learn more about developing your project with Expo, look at the following resources:
+Potentio is intentionally being built incrementally.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+The focus is:
 
-## Join the community
+1. Strong foundations
+2. Clean architecture
+3. Reliable habit tracking
+4. Behavioral integrity
+5. Long-term maintainability
 
-Join our community of developers creating universal apps.
+Features are added in vertical slices to keep the system understandable, testable, and scalable.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+---
+
+## Author
+
+Built with discipline by Surendhiran🎯.
+
+A personal project focused on building discipline, consistency, and long-term growth through intentional systems.
