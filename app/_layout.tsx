@@ -5,8 +5,11 @@ import 'react-native-reanimated';
 export default function RootLayout() {
   return (
     <>
-      <Stack screenOptions={{ headerShown: false }} />
-      <StatusBar style="auto" />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="history/[date]" />
+      </Stack>
+      <StatusBar style="light" />
     </>
   );
 }

@@ -12,3 +12,14 @@ export type HabitSection = {
   title: string;
   habits: Habit[];
 };
+
+export type HabitDaySummary = {
+  date: string;
+  score: number;
+  completedHabits: number;
+  totalHabits: number;
+};
+
+export type HabitDayDetails = HabitDaySummary & {
+  sections: HabitSection[];
+};
