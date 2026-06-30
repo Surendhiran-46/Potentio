@@ -1,4 +1,4 @@
-import { getDatabase, initializeDatabase, openDatabase } from './db';
+import { getDatabase } from './db';
 import { calculateHabitSummary } from '@/src/features/habits/habitLogic';
 import type { HabitDayDetails, HabitDaySummary, HabitSection, HabitStatus } from '@/src/types/habit';
 
@@ -16,31 +16,6 @@ const sectionTitles: Record<string, string> = {
   morning_routine: 'Morning Routine',
   work_meals: 'Work & Meals',
 };
-
-function getTodayDate(): string {
-  const today = new Date();
-  return today.toISOString().split('T')[0];
-}
-
-function getRecentDates(days: number): string[] {
-  const dates: string[] = [];
-  const today = new Date();
-
-  for (let index = 0; index < days; index += 1) {
-    const date = new Date(today);
-    date.setDate(today.getDate() - index);
-    dates.push(date.toISOString().split('T')[0]);
-  }
-
-  return dates;
-}
-
-export async function initializeHabitPersistence(): Promise<void> {
-  await openDatabase();
-  await initializeDatabase();
-  await seedHabits();
-  await ensureTodayStatuses();
-}
 
 export async function seedHabits(): Promise<void> {
   const db = await getDatabase();
@@ -63,9 +38,8 @@ export async function seedHabits(): Promise<void> {
   }
 }
 
-export async function ensureTodayStatuses(): Promise<void> {
+export async function ensureTodayStatuses(targetDate: string): Promise<void> {
   const db = await getDatabase();
-  const today = getTodayDate();
 
   const habits = await db.getAllAsync<{ id: string }>(
     'SELECT id FROM habits'
@@ -74,23 +48,17 @@ export async function ensureTodayStatuses(): Promise<void> {
   for (const habit of habits) {
     const existing = await db.getFirstAsync(
       'SELECT status FROM daily_habit_statuses WHERE habit_id = ? AND target_date = ?',
-      [habit.id, today]
+      [habit.id, targetDate]
     );
 
     if (!existing) {
       const now = new Date().toISOString();
       await db.runAsync(
         'INSERT INTO daily_habit_statuses (habit_id, target_date, status, updated_at) VALUES (?, ?, ?, ?)',
-        [habit.id, today, 'pending', now]
+        [habit.id, targetDate, 'pending', now]
       );
     }
   }
-}
-
-export async function loadTodayHabitSections(): Promise<HabitSection[]> {
-  const today = getTodayDate();
-
-  return loadHabitSectionsForDate(today);
 }
 
 export async function loadHabitSectionsForDate(targetDate: string): Promise<HabitSection[]> {
@@ -134,8 +102,7 @@ export async function loadHabitSectionsForDate(targetDate: string): Promise<Habi
   return Array.from(sectionsMap.values());
 }
 
-export async function loadRecentHabitSummaries(days = 7): Promise<HabitDaySummary[]> {
-  const dates = getRecentDates(days);
+export async function loadRecentHabitSummaries(dates: string[]): Promise<HabitDaySummary[]> {
   const summaries: HabitDaySummary[] = [];
 
   for (const date of dates) {
@@ -168,16 +135,16 @@ export async function loadHabitDayDetails(targetDate: string): Promise<HabitDayD
 
 export async function updateHabitStatus(
   habitId: string,
-  newStatus: HabitStatus
+  newStatus: HabitStatus,
+  targetDate: string
 ): Promise<void> {
   const db = await getDatabase();
-  const today = getTodayDate();
   const now = new Date().toISOString();
 
   await db.runAsync(
     `UPDATE daily_habit_statuses 
      SET status = ?, updated_at = ? 
      WHERE habit_id = ? AND target_date = ?`,
-    [newStatus, now, habitId, today]
+    [newStatus, now, habitId, targetDate]
   );
 }

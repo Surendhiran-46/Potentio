@@ -2,42 +2,40 @@
 
 ## Current State
 
-Potentio is now a multi-screen Expo Router React Native app with SQLite persistence. The app uses bottom tabs for Home, History, and Settings, plus a read-only History Detail route at `app/history/[date].tsx`. Home loads today's habit sections from SQLite, keeps them in local screen state, supports tap-to-cycle statuses, and persists updates. History shows recent 7-day summaries from SQLite data, and day details show final read-only habit statuses for a selected date.
+Potentio is a multi-screen Expo Router React Native app with SQLite persistence driven by a centralised Day Engine. The app uses bottom tabs for Home, History, and Settings plus a read-only History Detail route. The Day Engine (`src/features/engine/dayEngine.ts`) resolves the active discipline day, creates status rows on demand, centralises date formatting, and provides an atomic `ensureActiveDayReady()` call that all screens use on mount. The repository layer accepts explicit date parameters, keeping all date calculation in one place. The Home dashboard loads habits from SQLite for the active day, supports tap-to-cycle statuses, and persists updates immediately.
 
 ## Architectural Notes
 
-**Database Layer**: `src/database/db.ts` handles SQLite initialization and table creation using direct SQL (no Drizzle yet). `src/database/habitsRepository.ts` provides the repository API for seeding definitions, ensuring today's statuses, loading today's sections, loading recent day summaries, loading day details, and updating statuses. All SQL stays centralized in the repository; screens do not execute queries directly.
+**Day Engine** (`src/features/engine/dayEngine.ts`): The single source of truth for all discipline-date logic. `getActiveDayDate()` returns the current discipline date as `YYYY-MM-DD` using a midnight rollover boundary. `ensureActiveDayReady()` atomically opens the database, seeds habit definitions, and creates today's status rows. `getRecentDatesWindow()` generates backward-looking date arrays for history queries. All screen-level date formatting (`formatDateShort`, `formatDateLong`, `getActiveDayDisplay`) is centralised here. The rollover hour is a single constant (`ROLLOVER_HOUR = 0`) that can be changed later without touching any other code.
 
-**Navigation Layer**: `app/_layout.tsx` owns the root stack. `app/(tabs)/_layout.tsx` owns bottom tabs for Home, History, and Settings. `app/history/[date].tsx` lives outside the tab group so details can open as a focused read-only route.
+**Database Layer** (`src/database/`): `db.ts` handles SQLite initialisation. `habitsRepository.ts` provides all SQL queries but no longer calculates dates; every function that needs a date explicitly receives it as a `targetDate` parameter. This keeps the repository pure and testable.
 
-**Screen Layer**: `app/(tabs)/index.tsx` manages local habit-section state and calls repository initialization/loading on mount. On habit tap, the screen updates local state immediately and persists asynchronously to SQLite. History and details screens are read-only consumers of repository data.
+**Navigation Layer**: Root stack for the tab group and history detail route. Tab bar uses Unicode symbols for clarity.
 
-**Separation of Concerns**: `HabitCard` remains presentational. Interaction logic and persistence are owned by screens. Shared habit calculations and status cycling live in `src/features/habits/habitLogic.ts`.
+**Screen Layer**: All screens call `ensureActiveDayReady()` on mount before loading their data. Home uses `getActiveDayDate()` when persisting a status update. History passes `getRecentDatesWindow(7)` into the repository. Day details use `formatDateLong` from the engine.
 
-**Date Handling**: Today's date is computed using `new Date().toISOString().split('T')[0]` to generate `YYYY-MM-DD` strings. This is centralized in the repository and called consistently.
+**Separation of Concerns**: `HabitCard` remains presentational. Interaction and persistence live in screens. Habit calculations live in `habitLogic.ts`. Date logic lives in `dayEngine.ts`. SQL lives in the repository.
 
 ## Technical Debt
 
-1. Date string formatting remains basic and should be centralized before discipline-day, rollover, or timezone rules are added.
-2. History currently derives from available `daily_habit_statuses`; missing past status rows appear as pending through the join behavior.
-3. Error handling is minimal and mostly console-based with simple screen messages.
-4. Section titles are hardcoded in `sectionTitles`; this is acceptable for MVP but may need a section table later.
+1. History screens derive summaries from available `daily_habit_statuses` rows; dates without persisted status rows fall through to a join with `NULL` status, which resolves as `pending` via a coalesce fallback in the query consumer.
+2. Error handling remains minimal — mostly console logging with simple screen-level error messages.
+3. Section titles are hardcoded in a lookup object in the repository instead of a section table.
+4. No schema versioning or migration system yet.
 
 ## Next Recommended Steps
 
-1. Add deterministic discipline-day utilities before implementing rollover or time locking.
-2. Ensure daily rows exist for viewed history dates if the product should display actual persisted day snapshots rather than join-derived pending rows.
-3. Add simple settings persistence for theme and day-end time once the behavior is defined.
-4. Add migrations or schema versioning before changing the SQLite schema further.
-5. Introduce streaks only after history semantics and day rollover are stable.
+1. Implement day rollover detection with a lightweight last-used-date check so the app can snapshot or reset statuses seamlessly across discipline-day boundaries.
+2. Add immutable past-day enforcement so history-day statuses cannot be updated through any path.
+3. Add a `user_settings` table with persisted day-end time once the rollover behaviour is stable.
+4. Introduce Drizzle for type-safe schema management once more tables (settings, streaks, etc.) are needed.
+5. Introduce streak calculation after history semantics and rollover are fully defined.
 
 ## Things To Avoid
 
-- Do not add Zustand yet. Screen-local state is sufficient while there is one dashboard.
+- Do not add Zustand while screens continue to manage their own local state on mount.
 - Do not implement cloud sync, auth, or social features before local persistence is stable.
 - Do not add templates, notes, or analytics without clear use cases.
-- Do not replicate habit definitions between mock data and the database; the database is now the source of truth.
-- Do not execute SQL directly from screen files; all queries must go through the repository.
+- Do not put date calculation logic into screens or the repository; it belongs in the Day Engine.
+- Do not allow History Detail editing until immutable past-day rules are explicitly designed and enforced.
 - Avoid complex migrations; use simple pragmas and assume a fresh database install for now.
-- Avoid exposing raw database instances outside of `src/database/`; use repository functions only.
-- Do not allow History Detail editing until immutable past-day rules are explicitly designed.

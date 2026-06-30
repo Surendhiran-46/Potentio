@@ -2,16 +2,9 @@ import { Link } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { initializeHabitPersistence, loadRecentHabitSummaries } from '@/src/database/habitsRepository';
+import { loadRecentHabitSummaries } from '@/src/database/habitsRepository';
+import { ensureActiveDayReady, formatDateShort, getRecentDatesWindow } from '@/src/features/engine/dayEngine';
 import type { HabitDaySummary } from '@/src/types/habit';
-
-function formatDisplayDate(date: string) {
-  return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  });
-}
 
 export default function HistoryScreen() {
   const [summaries, setSummaries] = useState<HabitDaySummary[]>([]);
@@ -23,8 +16,9 @@ export default function HistoryScreen() {
 
     async function loadHistory() {
       try {
-        await initializeHabitPersistence();
-        const recentSummaries = await loadRecentHabitSummaries(7);
+        await ensureActiveDayReady();
+        const dates = getRecentDatesWindow(7);
+        const recentSummaries = await loadRecentHabitSummaries(dates);
 
         if (isMounted) {
           setSummaries(recentSummaries);
@@ -65,7 +59,7 @@ export default function HistoryScreen() {
           <Link key={summary.date} href={`/history/${summary.date}`} asChild>
             <Pressable style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
               <View>
-                <Text style={styles.date}>{formatDisplayDate(summary.date)}</Text>
+                <Text style={styles.date}>{formatDateShort(summary.date)}</Text>
                 <Text style={styles.meta}>{summary.completedHabits} of {summary.totalHabits} habits completed</Text>
               </View>
               <View style={styles.scoreBadge}>

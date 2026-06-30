@@ -1,4 +1,24 @@
 import { Tabs } from 'expo-router';
+import { Text } from 'react-native';
+
+function TabIcon({ name, focused }: { name: string; focused: boolean }) {
+  const icons: Record<string, string> = {
+    'house.fill': '⬡',
+    'clock.fill': '◷',
+    'gearshape.fill': '⚙',
+  };
+
+  return (
+    <Text
+      style={{
+        color: focused ? '#F2EDE6' : '#756D66',
+        fontSize: 20,
+        lineHeight: 24,
+      }}>
+      {icons[name] ?? '•'}
+    </Text>
+  );
+}
 
 export default function TabLayout() {
   return (
@@ -19,9 +39,27 @@ export default function TabLayout() {
           fontWeight: '700',
         },
       }}>
-      <Tabs.Screen name="index" options={{ title: 'Home' }} />
-      <Tabs.Screen name="history" options={{ title: 'History' }} />
-      <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: 'Home',
+          tabBarIcon: ({ focused }) => <TabIcon name="house.fill" focused={focused} />,
+        }}
+      />
+      <Tabs.Screen
+        name="history"
+        options={{
+          title: 'History',
+          tabBarIcon: ({ focused }) => <TabIcon name="clock.fill" focused={focused} />,
+        }}
+      />
+      <Tabs.Screen
+        name="settings"
+        options={{
+          title: 'Settings',
+          tabBarIcon: ({ focused }) => <TabIcon name="gearshape.fill" focused={focused} />,
+        }}
+      />
     </Tabs>
   );
 }

@@ -3,17 +3,9 @@ import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { HabitCard } from '@/src/components/HabitCard';
-import { initializeHabitPersistence, loadHabitDayDetails } from '@/src/database/habitsRepository';
+import { loadHabitDayDetails } from '@/src/database/habitsRepository';
+import { ensureActiveDayReady, formatDateLong } from '@/src/features/engine/dayEngine';
 import type { HabitDayDetails } from '@/src/types/habit';
-
-function formatDisplayDate(date: string) {
-  return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
-}
 
 export default function HistoryDetailScreen() {
   const params = useLocalSearchParams<{ date: string }>();
@@ -27,7 +19,7 @@ export default function HistoryDetailScreen() {
 
     async function loadDetails() {
       try {
-        await initializeHabitPersistence();
+        await ensureActiveDayReady();
         const dayDetails = await loadHabitDayDetails(date);
 
         if (isMounted) {
@@ -59,7 +51,7 @@ export default function HistoryDetailScreen() {
 
       <View style={styles.header}>
         <Text style={styles.eyebrow}>Read Only</Text>
-        <Text style={styles.title}>{formatDisplayDate(date)}</Text>
+        <Text style={styles.title}>{formatDateLong(date)}</Text>
         <Text style={styles.subtitle}>Final habit statuses for this day.</Text>
       </View>
 

@@ -64,3 +64,21 @@
 - Added shared habit summary/detail types and habit logic helpers.
 - Added repository queries for recent summaries and day details while keeping SQL out of screens.
 - Updated habit cards to match the new dark-first product UI.
+
+## 30/06/2026
+
+### 10:24 PM IST - Daily Engine Sprint
+
+- Created `src/features/engine/dayEngine.ts` as the single source of truth for all discipline-date calculations.
+- Day Engine resolves the active day date using a midnight rollover boundary (configurable later to any hour).
+- Day Engine provides `ensureActiveDayReady()` which atomically opens the database, seeds habits, and creates today's status rows.
+- Day Engine centralizes all date formatting (`formatDateShort`, `formatDateLong`, `getActiveDayDisplay`) eliminating inline `toLocaleDateString` calls across screens.
+- Refactored `habitsRepository.ts` to accept date parameters instead of calculating today internally.
+- Removed inline `getTodayDate()` and `getRecentDates()` from repository; now uses Day Engine.
+- Repository functions `ensureTodayStatuses`, `updateHabitStatus` now require explicit `targetDate` parameter.
+- Home screen consumes `ensureActiveDayReady()` and `getActiveDayDisplay()` from Day Engine.
+- Home screen header hierarchy improved: date rendered as greeting line above product title.
+- History screen consumes `ensureActiveDayReady()`, `getRecentDatesWindow()`, and `formatDateShort()`.
+- History detail screen consumes `formatDateLong()`.
+- Added Unicode-Symbol tab icons for Home, History, and Settings tabs.
+- Home screen `updateHabitStatus` call now passes the resolved active date explicitly.

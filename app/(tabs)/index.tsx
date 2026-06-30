@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { HabitCard } from '@/src/components/HabitCard';
-import { initializeHabitPersistence, loadTodayHabitSections, updateHabitStatus } from '@/src/database/habitsRepository';
+import { loadHabitSectionsForDate, updateHabitStatus } from '@/src/database/habitsRepository';
+import { ensureActiveDayReady, getActiveDayDate, getActiveDayDisplay } from '@/src/features/engine/dayEngine';
 import { calculateHabitSummary, nextHabitStatus } from '@/src/features/habits/habitLogic';
 import type { HabitSection } from '@/src/types/habit';
 
@@ -11,13 +12,16 @@ export default function HomeScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const activeDate = getActiveDayDate();
+  const displayDate = getActiveDayDisplay();
+
   useEffect(() => {
     let isMounted = true;
 
     async function loadDashboard() {
       try {
-        await initializeHabitPersistence();
-        const sections = await loadTodayHabitSections();
+        const resolvedDate = await ensureActiveDayReady();
+        const sections = await loadHabitSectionsForDate(resolvedDate);
 
         if (isMounted) {
           setHabitSections(sections);
@@ -41,13 +45,6 @@ export default function HomeScreen() {
       isMounted = false;
     };
   }, []);
-
-  const today = new Date().toLocaleDateString(undefined, {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
 
   const summary = calculateHabitSummary(habitSections);
   const remainingHabits = summary.totalHabits - summary.completedHabits;
@@ -84,7 +81,7 @@ export default function HomeScreen() {
     );
 
     try {
-      await updateHabitStatus(habitId, newStatus);
+      await updateHabitStatus(habitId, newStatus, activeDate);
     } catch (err) {
       console.error('Failed to update habit status:', err);
     }
@@ -109,10 +106,9 @@ export default function HomeScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <Text style={styles.eyebrow}>Daily Operating System</Text>
+        <Text style={styles.greeting}>{displayDate}</Text>
         <Text style={styles.title}>Potentio</Text>
-        <Text style={styles.subtitle}>Designed to unlock your full potential</Text>
-        <Text style={styles.date}>{today}</Text>
+        <Text style={styles.subtitle}>Discipline day in progress</Text>
       </View>
 
       <View style={styles.scoreCard}>
@@ -195,13 +191,12 @@ const styles = StyleSheet.create({
   header: {
     marginBottom: 24,
   },
-  eyebrow: {
+  greeting: {
     color: '#A8917D',
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
-    letterSpacing: 1.2,
-    marginBottom: 10,
-    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 6,
   },
   title: {
     color: '#F5EFE7',
@@ -210,16 +205,10 @@ const styles = StyleSheet.create({
     letterSpacing: -1,
   },
   subtitle: {
-    color: '#A8A09A',
-    fontSize: 16,
-    lineHeight: 24,
-    marginTop: 8,
-  },
-  date: {
-    color: '#D1C6BA',
-    fontSize: 14,
-    fontWeight: '700',
-    marginTop: 18,
+    color: '#8E8680',
+    fontSize: 15,
+    lineHeight: 22,
+    marginTop: 4,
   },
   scoreCard: {
     alignItems: 'flex-end',
