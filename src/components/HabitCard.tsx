@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { Habit } from '@/src/types/habit';
 
-type HabitCardProps = Pick<Habit, 'title' | 'status' | 'weight'>;
+type HabitCardProps = Pick<Habit, 'title' | 'status' | 'weight' | 'availableFromTime' | 'dueByTime'>;
 
 const statusLabels = {
   pending: 'Pending',
@@ -18,7 +18,9 @@ const statusSymbols = {
   locked: '•',
 };
 
-export function HabitCard({ title, status, weight }: HabitCardProps) {
+export function HabitCard({ title, status, weight, availableFromTime, dueByTime }: HabitCardProps) {
+  const hasSchedule = availableFromTime && dueByTime;
+
   return (
     <View style={[styles.card, styles[`${status}Card`]]}>
       <View style={[styles.statusCircle, styles[`${status}Circle`]]}>
@@ -27,6 +29,11 @@ export function HabitCard({ title, status, weight }: HabitCardProps) {
 
       <View style={styles.textContainer}>
         <Text style={styles.title}>{title}</Text>
+        {hasSchedule ? (
+          <Text style={styles.scheduleText}>
+            {`${availableFromTime} – ${dueByTime}`}
+          </Text>
+        ) : null}
         <Text style={[styles.meta, styles[`${status}Text`]]}>{statusLabels[status]}</Text>
       </View>
 
@@ -99,6 +106,12 @@ const styles = StyleSheet.create({
     color: '#F5EFE7',
     fontSize: 16,
     fontWeight: '700',
+  },
+  scheduleText: {
+    color: '#6F665E',
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: 3,
   },
   meta: {
     color: '#8E8680',

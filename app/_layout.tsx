@@ -8,6 +8,8 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="history/[date]" />
+        <Stack.Screen name="settings/manage-habits" />
+        <Stack.Screen name="settings/edit-habit" />
       </Stack>
       <StatusBar style="light" />
     </>

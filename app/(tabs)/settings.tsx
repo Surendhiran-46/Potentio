@@ -1,5 +1,6 @@
+import { Link } from 'expo-router';
 import Constants from 'expo-constants';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 export default function SettingsScreen() {
   const version = Constants.expoConfig?.version ?? '1.0.0';
@@ -28,6 +29,19 @@ export default function SettingsScreen() {
           </View>
           <Text style={styles.value}>Not set</Text>
         </View>
+      </View>
+
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Habits</Text>
+        <Link href="/settings/manage-habits" asChild>
+          <Pressable style={styles.settingCard}>
+            <View>
+              <Text style={styles.settingTitle}>Manage Habits</Text>
+              <Text style={styles.settingDescription}>Edit habit definitions, weights, and schedule windows.</Text>
+            </View>
+            <Text style={styles.value}>Edit</Text>
+          </Pressable>
+        </Link>
       </View>
 
       <View style={styles.section}>

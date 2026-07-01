@@ -25,9 +25,19 @@ export async function initializeDatabase(): Promise<void> {
       section_id TEXT NOT NULL,
       weight INTEGER NOT NULL,
       sort_order INTEGER NOT NULL,
+      available_from_time TEXT,
+      due_by_time TEXT,
       created_at TEXT NOT NULL
     );
   `);
+
+  // Add schedule columns to existing databases that lack them
+  await database.execAsync(`
+    ALTER TABLE habits ADD COLUMN available_from_time TEXT;
+  `).catch(() => {});
+  await database.execAsync(`
+    ALTER TABLE habits ADD COLUMN due_by_time TEXT;
+  `).catch(() => {});
 
   await database.execAsync(`
     CREATE TABLE IF NOT EXISTS daily_habit_statuses (
@@ -42,7 +52,7 @@ export async function initializeDatabase(): Promise<void> {
 
 export async function getDatabase(): Promise<SQLite.SQLiteDatabase> {
   if (!db) {
-    throw new Error('Database not initialized. Call openDatabase() first.');
+    throw new Error('Database not initialised. Call openDatabase() first.');
   }
   return db;
 }

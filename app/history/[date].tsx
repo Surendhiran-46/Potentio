@@ -74,7 +74,7 @@ export default function HistoryDetailScreen() {
               </View>
               <View style={styles.habitList}>
                 {section.habits.map((habit) => (
-                  <HabitCard key={habit.id} title={habit.title} status={habit.status} weight={habit.weight} />
+                  <HabitCard key={habit.id} title={habit.title} status={habit.status} weight={habit.weight} availableFromTime={habit.availableFromTime} dueByTime={habit.dueByTime} />
                 ))}
               </View>
             </View>

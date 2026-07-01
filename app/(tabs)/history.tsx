@@ -1,5 +1,5 @@
-import { Link } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { Link, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { loadRecentHabitSummaries } from '@/src/database/habitsRepository';
@@ -11,37 +11,39 @@ export default function HistoryScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let isMounted = true;
+  useFocusEffect(
+    useCallback(() => {
+      let isMounted = true;
 
-    async function loadHistory() {
-      try {
-        await ensureActiveDayReady();
-        const dates = getRecentDatesWindow(7);
-        const recentSummaries = await loadRecentHabitSummaries(dates);
+      async function loadHistory() {
+        try {
+          await ensureActiveDayReady();
+          const dates = getRecentDatesWindow(7);
+          const recentSummaries = await loadRecentHabitSummaries(dates);
 
-        if (isMounted) {
-          setSummaries(recentSummaries);
-          setError(null);
-        }
-      } catch (err) {
-        if (isMounted) {
-          setError(err instanceof Error ? err.message : 'History failed to load');
-          console.error('History error:', err);
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
+          if (isMounted) {
+            setSummaries(recentSummaries);
+            setError(null);
+          }
+        } catch (err) {
+          if (isMounted) {
+            setError(err instanceof Error ? err.message : 'History failed to load');
+            console.error('History error:', err);
+          }
+        } finally {
+          if (isMounted) {
+            setLoading(false);
+          }
         }
       }
-    }
 
-    loadHistory();
+      loadHistory();
 
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+      return () => {
+        isMounted = false;
+      };
+    }, [])
+  );
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>

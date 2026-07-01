@@ -1,6 +1,21 @@
 # CHANGE-LOG
 > Keep Updated about the project changes
 
+## 01/07/2026
+
+### HH:MM PM IST - Habit Management Sprint
+
+- Added `HabitDefinition` type for static habit definition data (id, title, sectionId, weight, sortOrder, schedule).
+- Added `loadAllHabitDefinitions()` and `updateHabitDefinition()` to the repository layer for querying and persisting habit definition changes.
+- Created Manage Habits screen (`app/settings/manage-habits.tsx`) listing all habit definitions with section, weight, and schedule.
+- Created Edit Habit screen (`app/settings/edit-habit.tsx`) with form fields for title, section, weight, available_from_time, due_by_time, and save-to-SQLite.
+- Added Manage Habits link to the Settings screen under a Habits section.
+- Registered `settings/manage-habits` and `settings/edit-habit` routes in root layout.
+- Fixed Current Focus card bug: replaced hardcoded `'morning_routine'` sectionId with dynamic section lookup.
+- Fixed Current Focus card wording: "All done for now" changed to "All done for today".
+- Fixed schedule engine edge case: habits with null schedule fields now treated as always available instead of falling through to the `complete` state.
+- Changed Home and History screens from `useEffect` to `useFocusEffect` so habit edits are reflected immediately on tab navigation.
+
 ## 12/06/2026
 
 ### 11:00 PM IST - Initial Setup
@@ -82,3 +97,20 @@
 - History detail screen consumes `formatDateLong()`.
 - Added Unicode-Symbol tab icons for Home, History, and Settings tabs.
 - Home screen `updateHabitStatus` call now passes the resolved active date explicitly.
+
+## 02/07/2026
+
+### 12:08 AM IST - Habit Scheduling Sprint
+
+- Extended `habits` table with `available_from_time` and `due_by_time` columns (24-hour HH:mm format).
+- Extended `Habit` type with `availableFromTime` and `dueByTime` optional string fields.
+- Updated seed data with schedule windows for all six habits (Wake up, Gym, Breakfast, Work, Lunch, Dinner).
+- Updated repository queries to select and map schedule columns.
+- Created `src/features/schedule/scheduleEngine.ts` as a reusable scheduling utility.
+  - `determineFocus()` resolves the active focus: current available habit, upcoming habit, all-complete status, or waiting fallback.
+  - Centralises all "now" time comparisons so screens never inline current-time logic.
+- Updated `HabitCard` to display the schedule window (`HH:mm – HH:mm`) beneath the habit title.
+- Added a Current Focus card to the Home dashboard that shows the next active or upcoming habit.
+- Current Focus card is tappable when the habit is currently available, allowing direct status cycling.
+- Dashboard shows "All done for now" when every habit is complete.
+- History Detail screen passes schedule data through to HabitCard for read-only display.

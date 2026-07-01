@@ -5,6 +5,8 @@ export type Habit = {
   title: string;
   status: HabitStatus;
   weight: number;
+  availableFromTime: string | null;
+  dueByTime: string | null;
 };
 
 export type HabitSection = {
@@ -18,6 +20,16 @@ export type HabitDaySummary = {
   score: number;
   completedHabits: number;
   totalHabits: number;
+};
+
+export type HabitDefinition = {
+  id: string;
+  title: string;
+  sectionId: string;
+  weight: number;
+  sortOrder: number;
+  availableFromTime: string | null;
+  dueByTime: string | null;
 };
 
 export type HabitDayDetails = HabitDaySummary & {
