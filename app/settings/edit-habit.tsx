@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { TimePickerField } from '@/src/components/TimePickerField';
 import { loadAllHabitDefinitions, updateHabitDefinition } from '@/src/database/habitsRepository';
 import type { HabitDefinition } from '@/src/types/habit';
 
@@ -130,23 +131,22 @@ export default function EditHabitScreen() {
           placeholderTextColor="#6F665E"
         />
 
-        <Text style={styles.label}>Available From (HH:mm)</Text>
-        <TextInput
-          style={styles.input}
-          value={availableFromTime}
-          onChangeText={setAvailableFromTime}
-          placeholder="e.g. 09:00"
-          placeholderTextColor="#6F665E"
-        />
-
-        <Text style={styles.label}>Due By (HH:mm)</Text>
-        <TextInput
-          style={styles.input}
-          value={dueByTime}
-          onChangeText={setDueByTime}
-          placeholder="e.g. 17:00"
-          placeholderTextColor="#6F665E"
-        />
+        <View style={styles.timeRow}>
+          <View style={styles.timeFieldWrapper}>
+            <TimePickerField
+              label="Available From"
+              value={availableFromTime}
+              onChange={setAvailableFromTime}
+            />
+          </View>
+          <View style={styles.timeFieldWrapper}>
+            <TimePickerField
+              label="Due By"
+              value={dueByTime}
+              onChange={setDueByTime}
+            />
+          </View>
+        </View>
 
         <Pressable
           onPress={handleSave}
@@ -250,6 +250,14 @@ const styles = StyleSheet.create({
   },
   sectionOptionTextActive: {
     color: '#F5EFE7',
+  },
+  timeRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 16,
+  },
+  timeFieldWrapper: {
+    flex: 1,
   },
   saveButton: {
     alignItems: 'center',

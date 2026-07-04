@@ -2,7 +2,9 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { Habit } from '@/src/types/habit';
 
-type HabitCardProps = Pick<Habit, 'title' | 'status' | 'weight' | 'availableFromTime' | 'dueByTime'>;
+type HabitCardProps = Pick<Habit, 'title' | 'status' | 'weight' | 'availableFromTime' | 'dueByTime'> & {
+  isOverdue?: boolean;
+};
 
 const statusLabels = {
   pending: 'Pending',
@@ -18,13 +20,15 @@ const statusSymbols = {
   locked: '•',
 };
 
-export function HabitCard({ title, status, weight, availableFromTime, dueByTime }: HabitCardProps) {
+export function HabitCard({ title, status, weight, availableFromTime, dueByTime, isOverdue }: HabitCardProps) {
   const hasSchedule = availableFromTime && dueByTime;
+  const displayStatus = isOverdue ? 'missed' : status;
+  const label = isOverdue ? 'Overdue' : statusLabels[status];
 
   return (
-    <View style={[styles.card, styles[`${status}Card`]]}>
-      <View style={[styles.statusCircle, styles[`${status}Circle`]]}>
-        {statusSymbols[status] ? <Text style={styles.statusSymbol}>{statusSymbols[status]}</Text> : null}
+    <View style={[styles.card, styles[`${displayStatus}Card`], isOverdue && styles.overdueBorder]}>
+      <View style={[styles.statusCircle, styles[`${displayStatus}Circle`]]}>
+        {isOverdue ? <Text style={styles.statusSymbol}>!</Text> : statusSymbols[status] ? <Text style={styles.statusSymbol}>{statusSymbols[status]}</Text> : null}
       </View>
 
       <View style={styles.textContainer}>
@@ -34,11 +38,11 @@ export function HabitCard({ title, status, weight, availableFromTime, dueByTime 
             {`${availableFromTime} – ${dueByTime}`}
           </Text>
         ) : null}
-        <Text style={[styles.meta, styles[`${status}Text`]]}>{statusLabels[status]}</Text>
+        <Text style={[styles.meta, styles[`${displayStatus}Text`], isOverdue && styles.overdueText]}>{label}</Text>
       </View>
 
-      <View style={[styles.weightBadge, styles[`${status}Badge`]]}>
-        <Text style={[styles.weightText, styles[`${status}Text`]]}>{weight} pts</Text>
+      <View style={[styles.weightBadge, styles[`${displayStatus}Badge`], isOverdue && styles.overdueBadge]}>
+        <Text style={[styles.weightText, styles[`${displayStatus}Text`], isOverdue && styles.overdueText]}>{weight} pts</Text>
       </View>
     </View>
   );
@@ -68,6 +72,9 @@ const styles = StyleSheet.create({
   lockedCard: {
     backgroundColor: '#151413',
     borderColor: '#332F2C',
+  },
+  overdueBorder: {
+    borderColor: '#8B4513',
   },
   statusCircle: {
     alignItems: 'center',
@@ -130,6 +137,9 @@ const styles = StyleSheet.create({
   lockedText: {
     color: '#756D66',
   },
+  overdueText: {
+    color: '#D4A07A',
+  },
   weightBadge: {
     backgroundColor: '#211E1B',
     borderRadius: 999,
@@ -147,6 +157,9 @@ const styles = StyleSheet.create({
   },
   lockedBadge: {
     backgroundColor: '#211F1D',
+  },
+  overdueBadge: {
+    backgroundColor: '#2A1F15',
   },
   weightText: {
     color: '#8E8680',

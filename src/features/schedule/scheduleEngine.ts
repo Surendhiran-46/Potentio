@@ -1,9 +1,9 @@
 import type { Habit } from '@/src/types/habit';
 
-function getCurrentHHMM(): string {
-  const now = new Date();
-  const hours = String(now.getHours()).padStart(2, '0');
-  const minutes = String(now.getMinutes()).padStart(2, '0');
+export function getCurrentHHMM(date?: Date): string {
+  const d = date ?? new Date();
+  const hours = String(d.getHours()).padStart(2, '0');
+  const minutes = String(d.getMinutes()).padStart(2, '0');
   return `${hours}:${minutes}`;
 }
 
@@ -17,8 +17,8 @@ export type FocusResult =
   | { type: 'complete' }
   | { type: 'waiting'; habit?: Habit };
 
-export function determineFocus(habits: Habit[]): FocusResult {
-  const now = getCurrentHHMM();
+export function determineFocus(habits: Habit[], nowHHMM?: string): FocusResult {
+  const now = nowHHMM ?? getCurrentHHMM();
   const pendingHabits = habits.filter((habit) => habit.status === 'pending');
 
   if (pendingHabits.length === 0) {
@@ -36,7 +36,7 @@ export function determineFocus(habits: Habit[]): FocusResult {
       if (!habit.availableFromTime && habit.dueByTime) {
         return now <= habit.dueByTime;
       }
-      return true; // no schedule at all — always available
+      return true;
     }
   );
 
@@ -61,4 +61,8 @@ export function determineFocus(habits: Habit[]): FocusResult {
   }
 
   return { type: 'complete' };
+}
+
+export function isHabitExpired(habit: Habit, nowHHMM: string): boolean {
+  return habit.status === 'pending' && !!habit.dueByTime && nowHHMM > habit.dueByTime;
 }

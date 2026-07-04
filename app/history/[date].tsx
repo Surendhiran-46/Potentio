@@ -5,6 +5,9 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { HabitCard } from '@/src/components/HabitCard';
 import { loadHabitDayDetails } from '@/src/database/habitsRepository';
 import { ensureActiveDayReady, formatDateLong } from '@/src/features/engine/dayEngine';
+import { getCurrentHHMM, isHabitExpired } from '@/src/features/schedule/scheduleEngine';
+import { useClock } from '@/src/hooks/useClock';
+import { useReactiveStore } from '@/src/store/useReactiveStore';
 import type { HabitDayDetails } from '@/src/types/habit';
 
 export default function HistoryDetailScreen() {
@@ -13,6 +16,13 @@ export default function HistoryDetailScreen() {
   const [details, setDetails] = useState<HabitDayDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const clock = useClock();
+  const { habitsVersion, statusesVersion } = useReactiveStore();
+  const nowHHMM = getCurrentHHMM(clock);
+
+  // Only compute expiry for today's date
+  const isToday = date === new Date().toISOString().split('T')[0];
 
   useEffect(() => {
     let isMounted = true;
@@ -43,7 +53,7 @@ export default function HistoryDetailScreen() {
     return () => {
       isMounted = false;
     };
-  }, [date]);
+  }, [date, habitsVersion, statusesVersion]);
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -74,7 +84,15 @@ export default function HistoryDetailScreen() {
               </View>
               <View style={styles.habitList}>
                 {section.habits.map((habit) => (
-                  <HabitCard key={habit.id} title={habit.title} status={habit.status} weight={habit.weight} availableFromTime={habit.availableFromTime} dueByTime={habit.dueByTime} />
+                  <HabitCard
+                    key={habit.id}
+                    title={habit.title}
+                    status={habit.status}
+                    weight={habit.weight}
+                    availableFromTime={habit.availableFromTime}
+                    dueByTime={habit.dueByTime}
+                    isOverdue={isToday && isHabitExpired(habit, nowHHMM)}
+                  />
                 ))}
               </View>
             </View>

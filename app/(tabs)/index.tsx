@@ -1,13 +1,16 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { HabitCard } from '@/src/components/HabitCard';
 import { loadHabitSectionsForDate, updateHabitStatus } from '@/src/database/habitsRepository';
 import { ensureActiveDayReady, getActiveDayDate, getActiveDayDisplay } from '@/src/features/engine/dayEngine';
 import { calculateHabitSummary, nextHabitStatus } from '@/src/features/habits/habitLogic';
-import { determineFocus } from '@/src/features/schedule/scheduleEngine';
+import { determineFocus, getCurrentHHMM, isHabitExpired } from '@/src/features/schedule/scheduleEngine';
+import { useClock } from '@/src/hooks/useClock';
+import { useReactiveStore } from '@/src/store/useReactiveStore';
 import type { HabitSection } from '@/src/types/habit';
+import { useMemo, useState } from 'react';
 
 export default function HomeScreen() {
   const [habitSections, setHabitSections] = useState<HabitSection[]>([]);
@@ -16,6 +19,8 @@ export default function HomeScreen() {
 
   const activeDate = getActiveDayDate();
   const displayDate = getActiveDayDisplay();
+  const clock = useClock();
+  const { statusesVersion, habitsVersion } = useReactiveStore();
 
   useFocusEffect(
     useCallback(() => {
@@ -47,14 +52,19 @@ export default function HomeScreen() {
       return () => {
         isMounted = false;
       };
-    }, [])
+    }, [statusesVersion, habitsVersion])
   );
 
-  const summary = calculateHabitSummary(habitSections);
-  const remainingHabits = summary.totalHabits - summary.completedHabits;
+  const nowHHMM = useMemo(() => getCurrentHHMM(clock), [clock]);
 
-  const allHabits = habitSections.flatMap((section) => section.habits);
-  const focus = determineFocus(allHabits);
+  const allHabits = useMemo(
+    () => habitSections.flatMap((section) => section.habits),
+    [habitSections]
+  );
+
+  const summary = useMemo(() => calculateHabitSummary(habitSections), [habitSections]);
+  const remainingHabits = summary.totalHabits - summary.completedHabits;
+  const focus = useMemo(() => determineFocus(allHabits, nowHHMM), [allHabits, nowHHMM]);
 
   async function handleHabitPress(sectionId: string, habitId: string) {
     const currentHabit = allHabits.find((habit) => habit.id === habitId);
@@ -139,7 +149,13 @@ export default function HomeScreen() {
           </View>
         );
       case 'waiting':
-        return null;
+        return focus.habit ? (
+          <View style={[styles.focusCard, styles.focusCardOverdue]}>
+            <Text style={styles.focusEyebrow}>Overdue</Text>
+            <Text style={styles.focusTitle}>{focus.habit.title}</Text>
+            <Text style={styles.focusWindow}>This habit's window has passed.</Text>
+          </View>
+        ) : null;
     }
   }
 
@@ -225,6 +241,7 @@ export default function HomeScreen() {
                   weight={habit.weight}
                   availableFromTime={habit.availableFromTime}
                   dueByTime={habit.dueByTime}
+                  isOverdue={isHabitExpired(habit, nowHHMM)}
                 />
               </Pressable>
             ))}
@@ -281,6 +298,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: 16,
     padding: 20,
+  },
+  focusCardOverdue: {
+    borderColor: '#8B4513',
   },
   focusCardPressed: {
     opacity: 0.85,
