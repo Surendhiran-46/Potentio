@@ -2,21 +2,23 @@
 
 ## Current State
 
-Potentio is a multi-screen Expo Router React Native app with SQLite persistence driven by a centralised Day Engine and a scheduling layer. The app uses bottom tabs for Home, History, and Settings plus a read-only History Detail route. The Day Engine (`src/features/engine/dayEngine.ts`) resolves the active discipline day, ensures status rows exist, and centralises date formatting. The scheduling layer (`src/features/schedule/scheduleEngine.ts`) determines the current focus habit based on availability windows and the current time. Each habit now carries optional `availableFromTime` and `dueByTime` metadata stored in the database and displayed on the card. The Home dashboard shows a Current Focus card above the score panel and habit sections.
+Potentio is a multi-screen Expo Router React Native app with SQLite persistence driven by a centralised Day Engine and a scheduling layer. The app uses bottom tabs for Home, History, and Settings plus read-only History Detail, Manage Habits, and Edit Habit routes. A lightweight reactive layer (`src/store/useReactiveStore.ts`) enables cross-screen invalidation via version counters without a full global state store. A shared clock hook (`src/hooks/useClock.ts`) provides time-reactive rendering at 30-second granularity for schedule-dependent UI.
 
 ## Architectural Notes
 
 **Day Engine** (`src/features/engine/dayEngine.ts`): Single source of truth for all discipline-date logic. `getActiveDayDate()` returns the current discipline date using a midnight rollover boundary. `ensureActiveDayReady()` atomically opens the database, seeds habits, and creates today's status rows. All UI date formatting is centralised here.
 
-**Database Layer** (`src/database/`): `db.ts` handles SQLite initialisation with `available_from_time` and `due_by_time` columns on the `habits` table. `habitsRepository.ts` accepts explicit date parameters for all queries and now maps schedule columns into the `Habit` type. Seed data includes schedule windows for all six habits.
+**Database Layer** (`src/database/`): `db.ts` handles SQLite initialisation with `available_from_time` and `due_by_time` columns on the `habits` table. `habitsRepository.ts` accepts explicit date parameters for all queries. Seed data includes schedule windows for all six habits. Repository functions bump version counters (`statusesVersion` / `habitsVersion`) after mutations so reactive screens can refetch.
 
-**Schedule Engine** (`src/features/schedule/scheduleEngine.ts`): Reusable, screen-independent scheduling logic. `determineFocus(habits)` compares `getCurrentHHMM()` against each habit's time window and returns a typed focus result: `current` for an available pending habit, `upcoming` for the next pending habit, `complete` when all habits are done, or `waiting` when all pending habits have passed their due time. Screens never inline time comparison logic.
+**Reactive Store** (`src/store/useReactiveStore.ts`): Lightweight pub/sub built on `useSyncExternalStore`. Exposes `useReactiveStore()` hook returning `habitsVersion` and `statusesVersion` counters. Non-hook `markHabitsChanged()` / `markStatusesChanged()` are called directly from repository functions after mutations. No screens store business state here — only invalidation signals.
 
-**Screen Layer**: Home dashboard calls `determineFocus()` on every render using the loaded habit sections and renders a contextual Current Focus card. The card is tappable for current habits, read-only for upcoming. HabitCards display schedule metadata when present. History detail passes schedule data through for read-only display.
+**Clock Hook** (`src/hooks/useClock.ts`): Single `setInterval` at 30 seconds providing a reactive `Date` to consuming screens. `determineFocus()` accepts an optional `nowHHMM` parameter so it can be driven by the clock hook instead of evaluating `new Date()` internally.
 
-**Habit Management Screen**: Settings now links to a Manage Habits screen that lists all habit definitions. Tapping a habit opens an Edit Habit screen with form fields for title, section, weight, and schedule window. Changes are persisted directly to SQLite and reflected on Home/History screens on tab focus.
+**Schedule Engine** (`src/features/schedule/scheduleEngine.ts`): `determineFocus(habits, nowHHMM)` compares the provided time against each habit's window and returns a typed focus result. `getCurrentHHMM(date)` is exported for external use. `isHabitExpired(habit, nowHHMM)` provides a pure-function check for derived display purposes.
 
-**Schedule Engine**: Fixed edge case where habits with null schedule fields (available anytime) incorrectly fell through to the `complete` state. Now treats them as always available.
+**Time Picker** (`src/components/TimePickerField.tsx`): Custom modal component with dark theme. Displays hours (00–23) and minutes (00/15/30/45) in scrollable columns. Returns HH:mm string. Used in the Edit Habit screen for schedule fields.
+
+**Screen Layer**: Home uses `useClock()` so Current Focus, overdue indicators, and score recalculate as time passes. All data-loading screens (`useFocusEffect` + version deps) refetch when relevant versions increment. `habit.status` remains the source of truth in both local state and SQLite; `isOverdue` is a derived display-only flag.
 
 ## Technical Debt
 
@@ -27,10 +29,12 @@ Potentio is a multi-screen Expo Router React Native app with SQLite persistence 
 5. Section titles remain hardcoded in the repository instead of a section table.
 6. No schema versioning or migration system; ALTER TABLE is used with silent catch for existing columns.
 7. No create habit or delete habit functionality — only editing existing seed definitions.
+8. `isOverdue` is a derived display concept only; no persisted `overdue` status in the database.
+9. Clock hook uses a fixed 30-second interval; no pause when app is backgrounded.
 
 ## Next Recommended Steps
 
-1. **Locking Engine**: Introduce automatic habit locking when the current time passes the `due_by_time` window, transitioning `pending` habits to `missed`.
+1. **Locking Engine**: Introduce automatic habit locking when the current time passes the `due_by_time` window, transitioning `pending` habits to `missed` in the database.
 2. **Day Rollover**: Detect the last active date, reset/snapshot statuses on first launch of a new discipline day.
 3. **Settings Persistence**: Add a `user_settings` table for configurable day-end time and timezone.
 4. **Create Habit**: Add a screen to create new habit definitions from the Manage Habits screen.
@@ -39,9 +43,9 @@ Potentio is a multi-screen Expo Router React Native app with SQLite persistence 
 
 ## Things To Avoid
 
-- Do not add Zustand while screens continue to manage their own local state on mount.
 - Do not implement cloud sync, auth, or social features before local persistence is stable.
 - Do not add templates, notes, or analytics without clear use cases.
 - Do not put date or time calculation logic into screens or the repository; it belongs in the Day Engine or Schedule Engine.
 - Do not allow History Detail editing until immutable past-day rules are explicitly designed and enforced.
 - Do not over-engineer the schedule engine with recurrence, timezone math, or DST handling before the basic discipline-day system is proven.
+- Do not migrate the reactive store to Zustand while `useSyncExternalStore` meets the need — added dependencies are unnecessary complexity.

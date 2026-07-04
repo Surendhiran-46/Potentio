@@ -4,12 +4,15 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { loadRecentHabitSummaries } from '@/src/database/habitsRepository';
 import { ensureActiveDayReady, formatDateShort, getRecentDatesWindow } from '@/src/features/engine/dayEngine';
+import { useReactiveStore } from '@/src/store/useReactiveStore';
 import type { HabitDaySummary } from '@/src/types/habit';
 
 export default function HistoryScreen() {
   const [summaries, setSummaries] = useState<HabitDaySummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const { habitsVersion, statusesVersion } = useReactiveStore();
 
   useFocusEffect(
     useCallback(() => {
@@ -42,7 +45,7 @@ export default function HistoryScreen() {
       return () => {
         isMounted = false;
       };
-    }, [])
+    }, [habitsVersion, statusesVersion])
   );
 
   return (

@@ -1,20 +1,6 @@
 # CHANGE-LOG
 > Keep Updated about the project changes
 
-## 01/07/2026
-
-### HH:MM PM IST - Habit Management Sprint
-
-- Added `HabitDefinition` type for static habit definition data (id, title, sectionId, weight, sortOrder, schedule).
-- Added `loadAllHabitDefinitions()` and `updateHabitDefinition()` to the repository layer for querying and persisting habit definition changes.
-- Created Manage Habits screen (`app/settings/manage-habits.tsx`) listing all habit definitions with section, weight, and schedule.
-- Created Edit Habit screen (`app/settings/edit-habit.tsx`) with form fields for title, section, weight, available_from_time, due_by_time, and save-to-SQLite.
-- Added Manage Habits link to the Settings screen under a Habits section.
-- Registered `settings/manage-habits` and `settings/edit-habit` routes in root layout.
-- Fixed Current Focus card bug: replaced hardcoded `'morning_routine'` sectionId with dynamic section lookup.
-- Fixed Current Focus card wording: "All done for now" changed to "All done for today".
-- Fixed schedule engine edge case: habits with null schedule fields now treated as always available instead of falling through to the `complete` state.
-- Changed Home and History screens from `useEffect` to `useFocusEffect` so habit edits are reflected immediately on tab navigation.
 
 ## 12/06/2026
 
@@ -98,6 +84,21 @@
 - Added Unicode-Symbol tab icons for Home, History, and Settings tabs.
 - Home screen `updateHabitStatus` call now passes the resolved active date explicitly.
 
+## 01/07/2026
+
+### HH:MM PM IST - Habit Management Sprint
+
+- Added `HabitDefinition` type for static habit definition data (id, title, sectionId, weight, sortOrder, schedule).
+- Added `loadAllHabitDefinitions()` and `updateHabitDefinition()` to the repository layer for querying and persisting habit definition changes.
+- Created Manage Habits screen (`app/settings/manage-habits.tsx`) listing all habit definitions with section, weight, and schedule.
+- Created Edit Habit screen (`app/settings/edit-habit.tsx`) with form fields for title, section, weight, available_from_time, due_by_time, and save-to-SQLite.
+- Added Manage Habits link to the Settings screen under a Habits section.
+- Registered `settings/manage-habits` and `settings/edit-habit` routes in root layout.
+- Fixed Current Focus card bug: replaced hardcoded `'morning_routine'` sectionId with dynamic section lookup.
+- Fixed Current Focus card wording: "All done for now" changed to "All done for today".
+- Fixed schedule engine edge case: habits with null schedule fields now treated as always available instead of falling through to the `complete` state.
+- Changed Home and History screens from `useEffect` to `useFocusEffect` so habit edits are reflected immediately on tab navigation.
+
 ## 02/07/2026
 
 ### 12:08 AM IST - Habit Scheduling Sprint
@@ -114,3 +115,32 @@
 - Current Focus card is tappable when the habit is currently available, allowing direct status cycling.
 - Dashboard shows "All done for now" when every habit is complete.
 - History Detail screen passes schedule data through to HabitCard for read-only display.
+
+## 04/07/2026
+
+### 03:00 PM IST - Reactive Experience Sprint
+
+- Created `src/store/useReactiveStore.ts` — lightweight pub/sub reactive store using `useSyncExternalStore`. Provides `habitsVersion` and `statusesVersion` counters that increment when definitions or daily statuses change. Screens subscribe to version changes to trigger clean refetches.
+- Created `src/hooks/useClock.ts` — shared clock hook that re-renders every 30 seconds, providing a reactive `now` date for time-sensitive UI without scattering intervals across screens.
+- Refactored `src/features/schedule/scheduleEngine.ts`:
+  - Exported `getCurrentHHMM()` (accepts optional `Date` for testability).
+  - `determineFocus()` now accepts optional `nowHHMM` parameter for external clock driving.
+  - Added `isHabitExpired()` utility for derived display status.
+- Wired version bumping into `updateHabitStatus()` (bumps `statusesVersion`) and `updateHabitDefinition()` (bumps `habitsVersion`) in `habitsRepository.ts`.
+- Home screen (`app/(tabs)/index.tsx`):
+  - Uses `useClock()` for minute-level time reactivity — Current Focus and overdue indicators update without navigation.
+  - Depends on `statusesVersion` and `habitsVersion` from reactive store to refetch on relevant changes.
+  - Uses `useMemo` for derived state (allHabits, summary, focus) to avoid unnecessary recalculations.
+  - `waiting` focus type now renders an "Overdue" card instead of `null`.
+  - Passes `isOverdue` to HabitCard for time-expired pending habits.
+- History screen (`app/(tabs)/history.tsx`) — depends on version counters so summaries refresh after status or definition changes.
+- History Detail screen (`app/history/[date].tsx`):
+  - Subscribes to version counters for reactive updates.
+  - Shows overdue indicator for today's habits when applicable.
+- HabitCard (`src/components/HabitCard.tsx`) — added `isOverdue` optional prop. When true, uses amber-coloured "Overdue" label with warm border/badge styling, without mutating the persisted status.
+- Created `src/components/TimePickerField.tsx` — custom modal time picker with dark theme. Hours (00–23) and minutes (00/15/30/45) in scrollable columns with Cancel/Done header. Replaces raw `TextInput` time fields.
+- Edit Habit screen (`app/settings/edit-habit.tsx`) — replaced raw TextInput time fields with `TimePickerField` components in a side-by-side layout.
+- Root layout (`app/_layout.tsx`):
+  - Added `contentStyle: { backgroundColor: '#0E0D0C' }` to Stack screen options to eliminate white flash during navigation transitions.
+  - Added `expo-system-ui` `setBackgroundColorAsync('#0E0D0C')` call to set the root view background.
+  - Set `animation: 'slide_from_right'` for consistent navigation feel.
