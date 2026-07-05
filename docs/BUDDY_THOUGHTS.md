@@ -8,9 +8,9 @@ Potentio is a multi-screen Expo Router React Native app with SQLite persistence 
 
 **Day Engine** (`src/features/engine/dayEngine.ts`): Single source of truth for all discipline-date logic. `getActiveDayDate()` returns the current discipline date using a midnight rollover boundary. `ensureActiveDayReady()` atomically opens the database, seeds habits, and creates today's status rows. All UI date formatting is centralised here.
 
-**Database Layer** (`src/database/`): `db.ts` handles SQLite initialisation with `available_from_time` and `due_by_time` columns on the `habits` table. `habitsRepository.ts` accepts explicit date parameters for all queries. Seed data includes schedule windows for all six habits. Repository functions bump version counters (`statusesVersion` / `habitsVersion`) after mutations so reactive screens can refetch.
+**Database Layer** (`src/database/`): `db.ts` handles SQLite initialisation with `available_from_time` and `due_by_time` columns on the `habits` table. `habitsRepository.ts` accepts explicit date parameters for all queries. Seed data includes schedule windows for all six habits. Repository functions own SQL/persistence only — version counter bumps are the caller's responsibility.
 
-**Reactive Store** (`src/store/useReactiveStore.ts`): Lightweight pub/sub built on `useSyncExternalStore`. Exposes `useReactiveStore()` hook returning `habitsVersion` and `statusesVersion` counters. Non-hook `markHabitsChanged()` / `markStatusesChanged()` are called directly from repository functions after mutations. No screens store business state here — only invalidation signals.
+**Reactive Store** (`src/store/useReactiveStore.ts`): Lightweight pub/sub built on `useSyncExternalStore`. Exposes `useReactiveStore()` hook returning `habitsVersion` and `statusesVersion` counters. Non-hook `markHabitsChanged()` / `markStatusesChanged()` are called from the caller layer (screens) after mutations — repositories never import the store. No screens store business state here — only invalidation signals.
 
 **Clock Hook** (`src/hooks/useClock.ts`): Single `setInterval` at 30 seconds providing a reactive `Date` to consuming screens. `determineFocus()` accepts an optional `nowHHMM` parameter so it can be driven by the clock hook instead of evaluating `new Date()` internally.
 

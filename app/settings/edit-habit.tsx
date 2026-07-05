@@ -4,6 +4,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 
 import { TimePickerField } from '@/src/components/TimePickerField';
 import { loadAllHabitDefinitions, updateHabitDefinition } from '@/src/database/habitsRepository';
+import { markHabitsChanged } from '@/src/store/useReactiveStore';
 import type { HabitDefinition } from '@/src/types/habit';
 
 const SECTIONS = [
@@ -59,6 +60,7 @@ export default function EditHabitScreen() {
         availableFromTime: availableFromTime.trim() || null,
         dueByTime: dueByTime.trim() || null,
       });
+      markHabitsChanged();
       router.back();
     } catch (err) {
       Alert.alert('Error', 'Failed to save habit definition.');

@@ -12,13 +12,13 @@ const MINUTES = ['00', '15', '30', '45'];
 
 export function TimePickerField({ label, value, onChange }: TimePickerFieldProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [tempHour, setTempHour] = useState(value ? value.split(':')[0] : '09');
-  const [tempMinute, setTempMinute] = useState(value ? value.split(':')[1] : '00');
+  const [tempHour, setTempHour] = useState('09');
+  const [tempMinute, setTempMinute] = useState('00');
 
   function handleOpen() {
-    const [h = '09', m = '00'] = value.split(':');
-    setTempHour(h);
-    setTempMinute(m);
+    const parts = value ? value.split(':') : [];
+    setTempHour(parts[0] || '09');
+    setTempMinute(parts[1] || '00');
     setIsOpen(true);
   }
 

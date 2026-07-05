@@ -118,6 +118,14 @@
 
 ## 04/07/2026
 
+### HH:MM PM IST - Reactive Experience Follow-up Patch
+
+- Fixed `TimePickerField` empty-string bug: `handleOpen` no longer produces `:00` when the existing value is empty. Safe fallback to `09:00` via guarded array access instead of destructuring defaults.
+- Removed invalidation calls (`markStatusesChanged`, `markHabitsChanged`) from `habitsRepository.ts` — repositories now own SQL/persistence only, no longer coupled to the reactive UI layer. Invalidation is triggered at the caller layer instead.
+- Moved `markStatusesChanged()` call into Home screen after `updateHabitStatus` succeeds in `handleHabitPress`.
+- Moved `markHabitsChanged()` call into Edit Habit screen after `updateHabitDefinition` succeeds in `handleSave`.
+- Fixed History Detail display for past-day pending habits: any `pending` habit on a past date now renders with the overdue visual indicator instead of appearing as a normal active pending item.
+
 ### 03:00 PM IST - Reactive Experience Sprint
 
 - Created `src/store/useReactiveStore.ts` — lightweight pub/sub reactive store using `useSyncExternalStore`. Provides `habitsVersion` and `statusesVersion` counters that increment when definitions or daily statuses change. Screens subscribe to version changes to trigger clean refetches.

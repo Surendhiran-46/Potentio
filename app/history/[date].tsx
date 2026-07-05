@@ -91,7 +91,7 @@ export default function HistoryDetailScreen() {
                     weight={habit.weight}
                     availableFromTime={habit.availableFromTime}
                     dueByTime={habit.dueByTime}
-                    isOverdue={isToday && isHabitExpired(habit, nowHHMM)}
+                    isOverdue={isToday ? isHabitExpired(habit, nowHHMM) : habit.status === 'pending'}
                   />
                 ))}
               </View>

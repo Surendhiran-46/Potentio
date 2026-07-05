@@ -1,6 +1,5 @@
 import { getDatabase } from './db';
 import { calculateHabitSummary } from '@/src/features/habits/habitLogic';
-import { markStatusesChanged, markHabitsChanged } from '@/src/store/useReactiveStore';
 import type { Habit, HabitDayDetails, HabitDaySummary, HabitDefinition, HabitSection, HabitStatus } from '@/src/types/habit';
 
 // Initial habit definitions to seed into the database
@@ -163,8 +162,6 @@ export async function updateHabitStatus(
      WHERE habit_id = ? AND target_date = ?`,
     [newStatus, now, habitId, targetDate]
   );
-
-  markStatusesChanged();
 }
 
 export async function loadAllHabitDefinitions(): Promise<HabitDefinition[]> {
@@ -211,6 +208,4 @@ export async function updateHabitDefinition(
      WHERE id = ?`,
     [updates.title, updates.sectionId, updates.weight, updates.availableFromTime, updates.dueByTime, habitId]
   );
-
-  markHabitsChanged();
 }

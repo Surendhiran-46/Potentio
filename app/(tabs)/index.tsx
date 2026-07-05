@@ -8,6 +8,7 @@ import { ensureActiveDayReady, getActiveDayDate, getActiveDayDisplay } from '@/s
 import { calculateHabitSummary, nextHabitStatus } from '@/src/features/habits/habitLogic';
 import { determineFocus, getCurrentHHMM, isHabitExpired } from '@/src/features/schedule/scheduleEngine';
 import { useClock } from '@/src/hooks/useClock';
+import { markStatusesChanged } from '@/src/store/useReactiveStore';
 import { useReactiveStore } from '@/src/store/useReactiveStore';
 import type { HabitSection } from '@/src/types/habit';
 import { useMemo, useState } from 'react';
@@ -99,6 +100,7 @@ export default function HomeScreen() {
 
     try {
       await updateHabitStatus(habitId, newStatus, activeDate);
+      markStatusesChanged();
     } catch (err) {
       console.error('Failed to update habit status:', err);
     }
